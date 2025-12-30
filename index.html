@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>寿司算</title>
+
+<style>
+body {
+  font-family: sans-serif;
+  text-align: center;
+  background: #000;
+  color: #fff;
+}
+
+h1 {
+  margin-top: 20px;
+}
+
+#board {
+  display: grid;
+  grid-template-columns: repeat(4, 90px);
+  gap: 12px;
+  justify-content: center;
+  margin: 20px auto;
+}
+
+.panel {
+  width: 90px;
+  height: 120px;
+  background: #e6dccb;        /* 少し濃い生成り */
+  border: 2px solid #bfae8a; /* 木製トレーっぽい枠 */
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.6s;
+}
+
+.panel {
+  box-shadow: 0 4px 0 #c9b99a;
+}
+
+.panel img {
+  width: 64px;
+  image-rendering: pixelated;
+}
+
+.rotate {
+  transform: rotateY(180deg);
+}
+
+button {
+  margin: 6px;
+  padding: 10px 18px;
+  font-size: 16px;
+}
+
+button:disabled {
+  opacity: 0.5;
+}
+
+#question {
+  font-size: 20px;
+  margin-top: 12px;
+}
+
+#question img {
+  width: 36px;
+  vertical-align: middle;
+  image-rendering: pixelated;
+}
+
+#result {
+  font-size: 22px;
+  margin-top: 10px;
+}
+
+#status {
+  margin-top: 10px;
+  font-size: 16px;
+}
+
+#nextBtn {
+  display: none;
+  margin-top: 15px;
+  font-size: 18px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>🍣 寿司算 🍣</h1>
+
+<div id="board"></div>
+
+<button onclick="startGame()">START</button>
+
+<div id="question"></div>
+<div id="choices"></div>
+<div id="result"></div>
+<div id="status"></div>
+
+<button id="nextBtn" onclick="startGame()">▶ 次の問題へ</button>
+
+<script>
+const board = document.getElementById("board");
+const question = document.getElementById("question");
+const choices = document.getElementById("choices");
+const result = document.getElementById("result");
+const status = document.getElementById("status");
+const nextBtn = document.getElementById("nextBtn");
+
+const sushiTypes = [
+  { name: "マグロ", file: "maguro.png" },
+  { name: "玉子", file: "tamago.png" },
+  { name: "エビ", file: "ebi.png" },
+  { name: "ウニ", file: "uni.png" },
+  { name: "いくら", file: "ikura.png" },
+
+  { name: "かっぱ巻き", file: "かっぱ巻き.png" },
+  { name: "かんぴょう巻き", file: "かんぴょう巻き.png" },
+  { name: "たくあん巻き", file: "たくあん巻き.png" },
+  { name: "鉄火巻き", file: "鉄火巻き.png" }
+];
+
+let panels = [];
+let counts = {};
+let answerType = null;
+let lastSushiList = [];
+
+let streak = 0;
+
+function getRank() {
+  if (streak >= 8) return "🍣 寿司マスター";
+  if (streak >= 6) return "ベテラン職人";
+  if (streak >= 4) return "中堅職人";
+  if (streak >= 2) return "新人職人";
+  return "見習い";
+}
+
+function setupBoard() {
+  board.innerHTML = "";
+  panels = [];
+  for (let i = 0; i < 8; i++) {
+    const p = document.createElement("div");
+    p.className = "panel";
+    board.appendChild(p);
+    panels.push(p);
+  }
+}
+
+function startGame() {
+  result.textContent = "";
+  question.innerHTML = "";
+  choices.innerHTML = "";
+  nextBtn.style.display = "none";
+  counts = {};
+  lastSushiList = [];
+
+  setupBoard();
+
+  const sushiList = [];
+
+  for (let i = 0; i < 8; i++) {
+    const s = sushiTypes[Math.floor(Math.random() * sushiTypes.length)];
+    sushiList.push(s);
+    counts[s.name] = (counts[s.name] || 0) + 1;
+  }
+
+  sushiList.sort(() => Math.random() - 0.5);
+  lastSushiList = sushiList;
+
+  panels.forEach((p, i) => {
+    p.classList.add("rotate");
+    setTimeout(() => {
+      p.innerHTML = "";
+      const img = document.createElement("img");
+      img.src = sushiList[i].file;
+      img.alt = sushiList[i].name;
+      p.appendChild(img);
+      p.classList.remove("rotate");
+    }, 300);
+  });
+
+  setTimeout(hideSushi, 2500);
+}
+
+function hideSushi() {
+  panels.forEach(p => {
+    p.classList.add("rotate");
+    setTimeout(() => {
+      p.innerHTML = "";
+      p.classList.remove("rotate");
+    }, 300);
+  });
+
+  setTimeout(showQuestion, 800);
+}
+
+function showQuestion() {
+  const available = sushiTypes.filter(s => counts[s.name]);
+  answerType = available[Math.floor(Math.random() * available.length)];
+
+  question.innerHTML = `
+    Q.
+    <img src="${answerType.file}" alt="${answerType.name}">
+    は何個あった？
+  `;
+
+  const correct = counts[answerType.name];
+  const options = new Set([correct]);
+
+  while (options.size < 3) {
+    const n = Math.max(1, Math.min(8, correct + Math.floor(Math.random() * 5) - 2));
+    options.add(n);
+  }
+
+  [...options].sort(() => Math.random() - 0.5).forEach(n => {
+    const btn = document.createElement("button");
+    btn.textContent = n;
+    btn.onclick = () => {
+      disableChoices();
+      checkAnswer(n);
+    };
+    choices.appendChild(btn);
+  });
+}
+
+function disableChoices() {
+  const buttons = choices.querySelectorAll("button");
+  buttons.forEach(b => b.disabled = true);
+}
+
+function checkAnswer(answer) {
+  const correct = counts[answerType.name];
+  let isCorrect = answer === correct;
+
+  if (isCorrect) {
+    streak++;
+    result.textContent = `🎉 正解！${answerType.name}は ${correct} 個！`;
+  } else {
+    streak = 0;
+    result.textContent = `😢 残念！正解は ${correct} 個でした`;
+  }
+
+  status.textContent = `連続正解：${streak} ｜ ランク：${getRank()}`;
+
+  setTimeout(() => {
+    revealSushi();
+    nextBtn.style.display = "inline-block";
+  }, 500);
+}
+
+function revealSushi() {
+  panels.forEach((p, i) => {
+    p.classList.add("rotate");
+    setTimeout(() => {
+      p.innerHTML = "";
+      const img = document.createElement("img");
+      img.src = lastSushiList[i].file;
+      img.alt = lastSushiList[i].name;
+      p.appendChild(img);
+      p.classList.remove("rotate");
+    }, 300);
+  });
+}
+</script>
+
+</body>
+</html>
