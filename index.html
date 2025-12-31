@@ -27,16 +27,13 @@ h1 {
 .panel {
   width: 90px;
   height: 120px;
-  background: #e6dccb;        /* 少し濃い生成り */
-  border: 2px solid #bfae8a; /* 木製トレーっぽい枠 */
+  background: #e6dccb;
+  border: 2px solid #bfae8a;
   border-radius: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
   transition: transform 0.6s;
-}
-
-.panel {
   box-shadow: 0 4px 0 #c9b99a;
 }
 
@@ -85,6 +82,41 @@ button:disabled {
   margin-top: 15px;
   font-size: 18px;
 }
+
+
+/* 📱 スマホ対応 */
+@media (max-width: 600px) {
+
+  #board {
+    grid-template-columns: repeat(4, 70px);
+    gap: 8px;
+  }
+
+  .panel {
+    width: 70px;
+    height: 95px;
+  }
+
+  .panel img {
+    width: 48px;
+  }
+
+  button {
+    font-size: 18px;
+    padding: 12px 20px;
+  }
+
+  #question {
+    font-size: 18px;
+    line-height: 1.4;
+  }
+
+  #status {
+    font-size: 14px;
+  }
+}
+/* 📱 スマホ対応ここまで */
+  
 </style>
 </head>
 
@@ -94,7 +126,8 @@ button:disabled {
 
 <div id="board"></div>
 
-<button onclick="startGame()">START</button>
+<!-- ★ idを追加 -->
+<button id="startBtn" onclick="startGame()">START</button>
 
 <div id="question"></div>
 <div id="choices"></div>
@@ -110,6 +143,7 @@ const choices = document.getElementById("choices");
 const result = document.getElementById("result");
 const status = document.getElementById("status");
 const nextBtn = document.getElementById("nextBtn");
+const startBtn = document.getElementById("startBtn");
 
 const sushiTypes = [
   { name: "マグロ", file: "maguro.png" },
@@ -128,7 +162,6 @@ let panels = [];
 let counts = {};
 let answerType = null;
 let lastSushiList = [];
-
 let streak = 0;
 
 function getRank() {
@@ -151,6 +184,11 @@ function setupBoard() {
 }
 
 function startGame() {
+  /* ★ STARTボタンは最初の1回で消す */
+  if (startBtn.style.display !== "none") {
+    startBtn.style.display = "none";
+  }
+
   result.textContent = "";
   question.innerHTML = "";
   choices.innerHTML = "";
@@ -234,7 +272,7 @@ function disableChoices() {
 
 function checkAnswer(answer) {
   const correct = counts[answerType.name];
-  let isCorrect = answer === correct;
+  const isCorrect = answer === correct;
 
   if (isCorrect) {
     streak++;
@@ -265,6 +303,7 @@ function revealSushi() {
     }, 300);
   });
 }
+
 </script>
 
 </body>
